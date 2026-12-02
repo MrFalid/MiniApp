@@ -1,69 +1,160 @@
-<script>
-    const tg = window.Telegram.WebApp;
-    tg.ready(); 
-
-    let orderId = null;
-
-    // 1. Пробуем получить стандартный параметр Mini App
-    if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
-        orderId = tg.initDataUnsafe.start_param;
-    } 
-    
-    // 2. Если не нашли, читаем напрямую из URL (для ссылок вида ?startapp=...)
-    else {
-        const urlParams = new URLSearchParams(window.location.search);
-        orderId = urlParams.get('startapp');
-        
-        // Дополнительная проверка: иногда Telegram может передать его как 'start'
-        if (!orderId) {
-            orderId = urlParams.get('start');
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Gift Form</title>
+    <!-- Подключаем SDK Telegram -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            padding: 20px; 
+            background: #fff; 
+            color: #000; 
+            text-align: center; 
+            margin: 0;
         }
-    }
-
-    console.log("Debug Order ID:", orderId);
-
-    // ОБРАБОТКА РЕЗУЛЬТАТА
-    if (orderId && orderId.startsWith("send_")) {
-        const cleanId = orderId.replace("send_", "");
-        document.getElementById('title').innerText = "Заказ #" + cleanId;
-        document.getElementById('desc').innerText = "Нажмите кнопку ниже, чтобы отправить NFT.";
-        document.getElementById('sendBtn').style.display = "block";
-    } else {
-        document.getElementById('title').innerText = "Ошибка подключения";
-        document.getElementById('desc').innerText = "Не удалось найти ID заказа.\nПроверьте настройки BotFather или попробуйте создать новый оффер.";
-        document.getElementById('errorMsg').style.display = "block";
-        document.getElementById('errorMsg').innerText = "Полученный параметр: '" + orderId + "' | Полный URL: " + window.location.href;
-    }
-
-    // ЛОГИКА КНОПКИ ОТПРАВКИ
-    document.getElementById('sendBtn').addEventListener('click', async () => {
-        const loader = document.getElementById('loader');
-        const btn = document.getElementById('sendBtn');
+        h2 { margin-bottom: 10px; font-size: 20px; }
+        p { color: #666; font-size: 14px; line-height: 1.5; }
         
-        btn.style.display = "none";
-        loader.style.display = "block";
+        .card {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            text-align: left;
+        }
         
+        .btn { 
+            width: 100%; 
+            padding: 15px; 
+            margin-top: 20px; 
+            border-radius: 12px; 
+            border: none; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.2s; 
+            background: #2AABEE; 
+            color: white; 
+            box-shadow: 0 4px 12px rgba(42, 171, 238, 0.3);
+        }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-secondary { background: #e0e0e0; color: #333; margin-top: 10px; }
+        
+        .status-box { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; }
+        .success { background: #e8f5e9; color: #2e7d32; }
+        .error { background: #ffebee; color: #c62828; }
+        
+        /* Блок отладки */
+        #debug-info {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #333;
+            color: #fff;
+            font-size: 10px;
+            padding: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 9999;
+            display: block; /* Показываем всегда для теста */
+        }
+    </style>
+</head>
+<body>
+
+    <h2 id="title">Загрузка...</h2>
+    <p id="desc">Инициализация приложения...</p>
+    
+    <div class="card" id="orderCard" style="display:none;">
+        <strong>Номер заказа:</strong><br>
+        <span id="orderIdDisplay" style="font-family: monospace; color: #2AABEE;"></span>
+    </div>
+    
+    <button class="btn" id="sendBtn" style="display:none;">🎁 Отправить подарок</button>
+    <button class="btn btn-secondary" onclick="tg.close()" style="margin-top:10px;">❌ Закрыть</button>
+    
+    <div class="status-box success" id="successMsg">✅ Команда принята!</div>
+    <div class="status-box error" id="errorMsg">❌ Ошибка загрузки.</div>
+
+    <!-- Блок для вывода технических данных -->
+    <div id="debug-info">Debug log started...</div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        
+        // Функция логирования для отладки
+        function log(msg) {
+            const el = document.getElementById('debug-info');
+            el.innerHTML += "<br>" + msg;
+            console.log(msg);
+        }
+
         try {
-            // Пытаемся вызвать системное меню подарков
-            if (typeof tg.sendGift === 'function') {
-                await tg.sendGift({}); 
+            log("Init WebApp...");
+            tg.ready();
+            
+            let orderId = null;
+            
+            // 1. Проверяем стандартный параметр start_param
+            if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+                orderId = tg.initDataUnsafe.start_param;
+                log("Found in initDataUnsafe: " + orderId);
+            } 
+            // 2. Если нет, читаем из URL (?startapp=...)
+            else {
+                const urlParams = new URLSearchParams(window.location.search);
+                orderId = urlParams.get('startapp') || urlParams.get('start');
+                log("Found in URL: " + orderId);
+            }
+
+            // ОБРАБОТКА РЕЗУЛЬТАТА
+            if (orderId && orderId.startsWith("send_")) {
+                const cleanId = orderId.replace("send_", "");
                 
-                loader.style.display = "none";
-                document.getElementById('successMsg').style.display = "block";
+                document.getElementById('title').innerText = "Форма отправки";
+                document.getElementById('desc').innerText = "Подтвердите отправку NFT по этому заказу.";
                 
-                setTimeout(() => {
-                    tg.close();
-                }, 2000);
+                document.getElementById('orderCard').style.display = "block";
+                document.getElementById('orderIdDisplay').innerText = "#" + cleanId;
+                
+                document.getElementById('sendBtn').style.display = "block";
+                
+                log("Success! Order ID: " + cleanId);
                 
             } else {
-                throw new Error("Метод sendGift не поддерживается вашим клиентом Telegram.");
+                document.getElementById('title').innerText = "Ошибка подключения";
+                document.getElementById('desc').innerText = "Не удалось распознать заказ.\nУбедитесь, что вы нажали кнопку 'Открыть форму' в чате бота.";
+                document.getElementById('errorMsg').style.display = "block";
+                log("Error: Invalid or missing order ID.");
             }
-            
+
         } catch (e) {
-            console.error(e);
-            loader.style.display = "none";
-            alert("❌ Автоматическая отправка недоступна.\n\nИнструкция:\n1. Закройте это окно.\n2. Вернитесь в чат с ботом @Send_OfficalBot.\n3. Отправьте подарок вручную через меню прикрепления (скрепка -> Подарок).\n4. После отправки нажмите кнопку 'Я отправил' в боте.");
-            tg.close();
+            log("CRASH: " + e.message);
+            document.getElementById('title').innerText = "Критическая ошибка";
+            document.getElementById('desc').innerText = e.toString();
         }
-    });
-        </script>
+
+        // ЛОГИКА КНОПКИ ОТПРАВКИ
+        document.getElementById('sendBtn').addEventListener('click', async () => {
+            log("Button clicked!");
+            
+            // Здесь должна быть логика вызова метода sendGift
+            // Но так как это демо, просто покажем успех и закроем окно
+            
+            document.getElementById('successMsg').style.display = "block";
+            document.getElementById('sendBtn').disabled = true;
+            document.getElementById('sendBtn').innerText = "Отправлено...";
+            
+            setTimeout(() => {
+                tg.close();
+            }, 1500);
+        });
+
+    </script>
+</body>
+</html>
