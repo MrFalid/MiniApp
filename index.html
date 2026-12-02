@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Send Offer Gift</title>
+    <!-- ВАЖНО: Подключаем официальный SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; padding: 20px; background: #fff; color: #000; text-align: center; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; background: #fff; color: #000; text-align: center; }
         h2 { margin-bottom: 5px; }
         p { color: #666; font-size: 14px; }
         .btn { width: 100%; padding: 15px; margin-top: 20px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
@@ -15,7 +16,7 @@
         .status-box { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; }
         .success { background: #e8f5e9; color: #2e7d32; }
         .error { background: #ffebee; color: #c62828; }
-        .loader { display: none; margin-top: 20px; }
+        .loader { display: none; margin-top: 20px; font-size: 14px; color: #888; }
     </style>
 </head>
 <body>
@@ -31,24 +32,44 @@
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.ready();
-        
-        // Получаем параметры из ссылки (?startapp=send_123)
-        const initDataUnsafe = tg.initDataUnsafe || {};
-        const startParam = initDataUnsafe.start_param || "";
-        
+        tg.ready(); // Инициализация обязательна
+
         let orderId = null;
+
+        // СПОСОБ 1: Читаем из initDataUnsafe (стандартный путь для Bot API)
+        if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+            const param = tg.initDataUnsafe.start_param;
+            console.log("Start Param from InitData:", param);
+            if (param.startsWith("send_")) {
+                orderId = param.replace("send_", "");
+            }
+        } 
         
-        if (startParam.startsWith("send_")) {
-            orderId = startParam.replace("send_", "");
-            document.getElementById('title').innerText = "Заказ #" + orderId;
-            document.getElementById('desc').innerText = "Нажмите кнопку, чтобы выбрать и отправить нужный NFT.";
-            document.getElementById('sendBtn').style.display = "block";
-        } else {
-            document.getElementById('title').innerText = "Ошибка";
-            document.getElementById('desc').innerText = "Неверная ссылка.";
+        // СПОСОБ 2: Если первый не сработал, читаем из URL (fallback)
+        // Иногда start_param приходит в query string напрямую
+        else {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramFromUrl = urlParams.get('startapp') || urlParams.get('start');
+            console.log("Start Param from URL:", paramFromUrl);
+            
+            if (paramFromUrl && paramFromUrl.startsWith("send_")) {
+                orderId = paramFromUrl.replace("send_", "");
+            }
         }
 
+        // ОБРАБОТКА РЕЗУЛЬТАТА
+        if (orderId) {
+            document.getElementById('title').innerText = "Заказ #" + orderId;
+            document.getElementById('desc').innerText = "Нажмите кнопку ниже, чтобы выбрать и отправить нужный NFT.";
+            document.getElementById('sendBtn').style.display = "block";
+        } else {
+            document.getElementById('title').innerText = "Ошибка загрузки";
+            document.getElementById('desc').innerText = "Не удалось получить ID заказа.\nПопробуйте обновить страницу или вернуться в чат бота.";
+            // Для теста можно раскомментировать строку ниже, чтобы увидеть сырые данные
+            // document.body.innerHTML += "<pre>" + JSON.stringify(tg.initDataUnsafe, null, 2) + "</pre>";
+        }
+
+        // ЛОГИКА КНОПКИ ОТПРАВКИ
         document.getElementById('sendBtn').addEventListener('click', async () => {
             const loader = document.getElementById('loader');
             const btn = document.getElementById('sendBtn');
@@ -59,35 +80,33 @@
             loader.style.display = "block";
             
             try {
-                // Пытаемся вызвать нативный метод отправки подарка
-                // Этот метод доступен в последних версиях Telegram Web Apps SDK
+                // Пытаемся вызвать метод sendGift
+                // ВНИМАНИЕ: Этот метод доступен только если у бота есть права на подарки 
+                // и версия клиента поддерживает WebApp Send Gift
+                
                 if (typeof tg.sendGift === 'function') {
                     await tg.sendGift({}); 
                     
-                    // После успешного вызова диалога (пользователь выбрал подарок и нажал отправить)
                     loader.style.display = "none";
                     success.style.display = "block";
                     
-                    // Через 2 секунды закрываем приложение
                     setTimeout(() => {
                         tg.close();
                     }, 2000);
                     
                 } else {
-                    throw new Error("Method not supported");
+                    throw new Error("Метод sendGift недоступен в этой версии Telegram");
                 }
                 
             } catch (e) {
                 console.error(e);
                 loader.style.display = "none";
                 error.style.display = "block";
-                error.innerText = "❌ Автоматическая отправка недоступна.\nЗакройте окно и отправьте подарок вручную в чат с ботом.";
+                error.innerText = "❌ Автоматическая отправка недоступна.\n\nИнструкция:\n1. Закройте это окно.\n2. Напишите боту @Send_OfficalBot.\n3. Используйте команду /offer или отправьте подарок вручную через меню прикрепления.";
                 
-                // Fallback: просто показываем инструкцию
                 setTimeout(() => {
-                    alert("Чтобы отправить подарок:\n1. Закройте это окно.\n2. Напишите боту @Send_OfficalBot.\n3. Выберите подарок в меню прикрепления.");
                     tg.close();
-                }, 3000);
+                }, 4000);
             }
         });
     </script>
