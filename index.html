@@ -3,227 +3,218 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Send Gift</title>
+    <title>Отправка подарка</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg-color: var(--tg-theme-bg-color, #ffffff);
-            --text-color: var(--tg-theme-text-color, #000000);
-            --hint-color: var(--tg-theme-hint-color, #999999);
-            --button-color: var(--tg-theme-button-color, #2AABEE);
-            --button-text: var(--tg-theme-button-text-color, #ffffff);
-            --secondary-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            --bg: var(--tg-theme-bg-color, #ffffff);
+            --text: var(--tg-theme-text-color, #000000);
+            --hint: var(--tg-theme-hint-color, #999999);
+            --btn: var(--tg-theme-button-color, #2AABEE);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+            --card: var(--tg-theme-secondary-bg-color, #f4f4f5);
         }
-
+        * { box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 24px 20px;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            min-height: 100vh;
-            box-sizing: border-box;
         }
-
-        .header {
+        .top {
             text-align: center;
-            margin-bottom: 30px;
-            width: 100%;
+            margin-bottom: 24px;
         }
-
-        .avatar-placeholder {
-            width: 80px;
-            height: 80px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .avatar {
+            width: 88px;
+            height: 88px;
             border-radius: 50%;
-            margin: 0 auto 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-size: 36px;
+            font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 32px;
-            color: white;
-            font-weight: bold;
-            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3);
+            margin: 0 auto 14px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.35);
+            text-transform: uppercase;
         }
-
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
         h1 {
             font-size: 22px;
-            margin: 0 0 5px;
+            margin: 0 0 6px;
             font-weight: 700;
+            word-break: break-all;
         }
-
         .subtitle {
-            color: var(--hint-color);
+            color: var(--hint);
             font-size: 14px;
             margin: 0;
         }
-
         .card {
-            background-color: var(--secondary-bg);
+            background: var(--card);
             border-radius: 16px;
-            padding: 20px;
+            padding: 16px 20px;
             width: 100%;
-            box-sizing: border-box;
-            margin-bottom: 30px;
-            text-align: center;
+            max-width: 420px;
+            margin-bottom: 16px;
         }
-
-        .order-label {
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--hint-color);
-            margin-bottom: 8px;
-        }
-
-        .order-id {
-            font-family: monospace;
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
             font-size: 14px;
-            word-break: break-all;
-            color: var(--button-color);
         }
-
-        .btn-main {
+        .row + .row {
+            border-top: 1px solid rgba(0,0,0,0.06);
+        }
+        .label {
+            color: var(--hint);
+        }
+        .value {
+            font-weight: 600;
+            color: var(--text);
+            font-family: monospace;
+            word-break: break-all;
+            text-align: right;
+            max-width: 60%;
+        }
+        .btn {
             width: 100%;
+            max-width: 420px;
             padding: 16px;
             border-radius: 12px;
             border: none;
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 600;
             cursor: pointer;
-            background-color: var(--button-color);
-            color: var(--button-text);
-            transition: transform 0.1s;
+            background: var(--btn);
+            color: var(--btn-text);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            box-shadow: 0 4px 12px rgba(42, 171, 238, 0.2);
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(42, 171, 238, 0.25);
+            transition: transform 0.1s;
         }
-
-        .btn-main:active {
-            transform: scale(0.98);
-            opacity: 0.9;
-        }
-
-        .instruction {
-            margin-top: 20px;
+        .btn:active { transform: scale(0.98); }
+        .hint {
+            margin-top: 18px;
             font-size: 13px;
-            color: var(--hint-color);
+            color: var(--hint);
             text-align: center;
-            line-height: 1.4;
+            line-height: 1.5;
+            max-width: 420px;
         }
-
-        /* Скрываем дебаг по умолчанию, показываем только если есть ошибка */
-        #debug-info {
-            display: none; 
-            position: fixed;
-            bottom: 0; left: 0; right: 0;
-            background: rgba(0,0,0,0.8);
-            color: #fff;
-            font-size: 10px;
-            padding: 10px;
-            max-height: 100px;
-            overflow-y: auto;
-            z-index: 9999;
+        .hint b { color: var(--text); }
+        .error-box {
+            display: none;
+            background: #ffebee;
+            color: #c62828;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            width: 100%;
+            max-width: 420px;
         }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <div class="avatar-placeholder" id="userAvatar">👤</div>
-        <h1 id="userName">Загрузка...</h1>
-        <p class="subtitle">Подтвердите отправку подарка этому пользователю</p>
+    <div class="top">
+        <div class="avatar" id="avatar">?</div>
+        <h1 id="buyerName">Загрузка...</h1>
+        <p class="subtitle">Отправьте подарок этому покупателю</p>
     </div>
 
     <div class="card">
-        <div class="order-label">Номер заказа</div>
-        <div class="order-id" id="orderIdDisplay">#...</div>
+        <div class="row">
+            <span class="label">Заказ</span>
+            <span class="value" id="orderId">#...</span>
+        </div>
+        <div class="row">
+            <span class="label">Получатель</span>
+            <span class="value" id="receiver">@...</span>
+        </div>
     </div>
 
-    <button class="btn-main" id="sendBtn">
-        <span>🎁</span> Открыть меню подарков
+    <button class="btn" id="sendBtn">
+        <span>🎁</span> Открыть чат с покупателем
     </button>
 
-    <p class="instruction">
-        После нажатия откроется чат с покупателем.<br>
-        Нажмите <b>«Отправить подарок»</b> в меню attachments (скрепка).
+    <p class="hint">
+        В открывшемся чате нажмите <b>📎 скрепку</b> → <b>🎁 Подарок</b> → выберите нужный NFT → отправьте.
     </p>
 
-    <div id="debug-info"></div>
+    <div class="error-box" id="errorBox"></div>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
-        tg.expand(); // Раскрываем на весь экран
+        tg.expand();
 
-        function log(msg) {
-            const el = document.getElementById('debug-info');
-            el.innerHTML += "<br>" + msg;
-            console.log(msg);
+        let orderId = null;
+        let buyerUsername = null;
+
+        // 1. Читаем start_param
+        let param = null;
+        if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+            param = tg.initDataUnsafe.start_param;
+        } else {
+            const urlParams = new URLSearchParams(window.location.search);
+            param = urlParams.get('startapp') || urlParams.get('start');
         }
 
-        try {
-            let orderId = null;
-            let buyerUsername = "";
-            let buyerId = "";
-
-            // 1. Получаем данные из URL
-            if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
-                orderId = tg.initDataUnsafe.start_param;
+        // 2. Парсим формат: send_{oid}__{username}
+        if (param && param.startsWith("send_")) {
+            const payload = param.replace("send_", "");
+            const sepIndex = payload.indexOf("__");
+            if (sepIndex !== -1) {
+                orderId = payload.substring(0, sepIndex);
+                buyerUsername = payload.substring(sepIndex + 2);
             } else {
-                const urlParams = new URLSearchParams(window.location.search);
-                orderId = urlParams.get('startapp') || urlParams.get('start');
+                orderId = payload;
             }
-
-            // 2. Получаем данные о пользователе (кто открыл приложение)
-            // В реальном сценарии бот должен передавать username покупателя в URL или initData
-            // Но пока мы используем того, кто открыл приложение (продавца), 
-            // а имя покупателя попробуем вытащить из orderId или заглушки, 
-            // так как в start_param у нас только ID заказа.
-            
-            // ВАЖНО: В идеале бот должен передавать ссылку вида ?startapp=send_ORDERID_BUYERNAME
-            // Но сейчас у нас только ORDERID. Поэтому мы просто покажем инструкцию.
-            
-            if (orderId && orderId.startsWith("send_")) {
-                const cleanId = orderId.replace("send_", "");
-                document.getElementById('orderIdDisplay').innerText = "#" + cleanId;
-                
-                // Так как мы не передали имя покупателя в URL, 
-                // мы просто пишем "Покупателю"
-                document.getElementById('userName').innerText = "Покупателю";
-                document.getElementById('userAvatar').innerText = "🎁";
-                
-                log("Order loaded: " + cleanId);
-            } else {
-                document.body.innerHTML = "<h3 style='text-align:center; margin-top:50px;'>❌ Ошибка<br>ID заказа не найден</h3>";
-                log("Error: No order ID");
-            }
-
-        } catch (e) {
-            log("CRASH: " + e.message);
         }
 
-        // ЛОГИКА КНОПКИ
+        if (orderId) {
+            document.getElementById('orderId').innerText = "#" + orderId;
+            if (buyerUsername && buyerUsername.length > 0) {
+                document.getElementById('buyerName').innerText = "@" + buyerUsername;
+                document.getElementById('receiver').innerText = "@" + buyerUsername;
+                document.getElementById('avatar').innerText = buyerUsername.charAt(0);
+            } else {
+                document.getElementById('buyerName').innerText = "Покупатель";
+                document.getElementById('receiver').innerText = "неизвестен";
+                document.getElementById('avatar').innerText = "?";
+            }
+        } else {
+            document.getElementById('errorBox').style.display = "block";
+            document.getElementById('errorBox').innerText = "❌ Не удалось получить данные заказа. Обновите страницу или вернитесь в чат бота.";
+            document.getElementById('sendBtn').style.display = "none";
+        }
+
+        // 3. Кнопка открывает чат с покупателем
         document.getElementById('sendBtn').addEventListener('click', () => {
-            log("Button clicked");
-            
-            // Телеграм НЕ позволяет открыть окно выбора подарка напрямую через JS API.
-            // Единственный способ - перенаправить пользователя в чат с покупателем.
-            // Но у нас нет username покупателя в параметрах!
-            
-            // РЕШЕНИЕ: Мы покажем алерт с инструкцией, так как технически 
-            //我们无法知道买家的用户名，除非它在URL中。
-            
-            alert("⚠️ Важно!\n\n1. Закройте это окно.\n2. Найдите в чатах покупателя (того, кто создал оффер).\n3. Нажмите на скрепку -> Подарок -> Выберите нужный NFT.");
-            
-            // Если бы у нас был username, мы бы сделали так:
-            // tg.openTelegramLink(`https://t.me/${buyerUsername}`);
+            if (buyerUsername && buyerUsername.length > 0) {
+                tg.openTelegramLink('https://t.me/' + buyerUsername);
+            } else {
+                alert("Не удалось определить покупателя. Откройте чат вручную и отправьте подарок.");
+            }
         });
-
     </script>
- “body”
+
+</body>
+</html>
